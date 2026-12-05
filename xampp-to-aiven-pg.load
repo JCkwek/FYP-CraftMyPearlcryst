@@ -1,0 +1,5 @@
+LOAD DATABASE
+    FROM mysql://root@host.docker.internal:3306/temp_import
+    INTO postgresql://avnadmin:AIVEN_PASSWORD@pg-free-craftmypearlcryst.d.aivencloud.com:19830/defaultdb?sslmode=allow
+WITH create tables, create indexes, reset sequences
+CAST type date drop not null drop default using zero-dates-to-null;
