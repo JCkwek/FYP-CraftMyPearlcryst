@@ -85,6 +85,7 @@ function AiChat(){
         try{
             // const { data } = await api.post('/aichat/chat/recommend', { userPrompt: input });
             const data = await getAiRecommendation(input);
+            console.log("Raw AI reply:", data.reply);
             setMessages(prev => [...prev, { role: 'ai', text: data.reply }]);
         }catch(error){
             console.error("Chat Error:", error);
@@ -100,35 +101,36 @@ function AiChat(){
     };
 
     //render product card function
-    const renderMsgWithProductCards = (content) => {
-        // find all matches for [ID:xx]
-        const idRegex = /\[ID:(\d+)\]/g;
-        const matches = [...content.matchAll(idRegex)];
-        
-        // extract the numbers and find the products
-        const productIds = matches.map(match => parseInt(match[1]));
-        const foundProducts = catalog.filter(p => productIds.includes(p.product_id));
-        const cleanText = content
-            .replace(/\[ID:\d+\]/g, '') // Remove IDs
-            .replace(/(\n\* .+) \n([A-Z])/g, '$1\n\n$2') // Force space after bullets
-            .trim();
+const renderMsgWithProductCards = (content) => {
+    if (typeof content !== 'string') return null;
 
-        console.log("AI suggested these IDs:", productIds);
-        return (
-            <>
-                <ReactMarkdown>{cleanText}</ReactMarkdown>
-                {foundProducts.length > 0 && (
-                    <div className={styles.chatProductCardContainer}>
-                        {foundProducts.map((product, index) => (
-                            <div key={index} className={styles.chatCardWrapper}>
-                                <ProductCard product={product}/>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </>
-        );
-    };
+    const idRegex = /\[ID:(\d+)\]/g;
+    const matches = [...content.matchAll(idRegex)];
+
+    const productIds = matches.map(match => parseInt(match[1], 10));
+    const catalogList = Array.isArray(catalog) ? catalog : [];
+    const foundProducts = catalogList.filter(p => productIds.includes(Number(p.product_id)));
+    const cleanText = content
+        .replace(/\[ID:\d+\]/g, '')
+        .replace(/(\n\* .+) \n([A-Z])/g, '$1\n\n$2')
+        .trim();
+
+    console.log("AI suggested these IDs:", productIds, "Catalog count:", catalogList.length);
+    return (
+        <>
+            <ReactMarkdown>{cleanText}</ReactMarkdown>
+            {foundProducts.length > 0 && (
+                <div className={styles.chatProductCardContainer}>
+                    {foundProducts.map((product, index) => (
+                        <div key={product.product_id ?? index} className={styles.chatCardWrapper}>
+                            <ProductCard product={product} />
+                        </div>
+                    ))}
+                </div>
+            )}
+        </>
+    );
+};
 
 
 
