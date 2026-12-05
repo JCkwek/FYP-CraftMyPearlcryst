@@ -1,7 +1,16 @@
 const { Sequelize } = require('sequelize');
 
+const rawUrl = process.env.DATABASE_URL || '';
+const cleanUrl = rawUrl
+  .replace(/([?&])sslmode=[^&]*(&|$)/i, (match, prefix, suffix) => {
+    if (prefix === '?' && suffix === '&') return '?';
+    if (suffix === '&') return '&';
+    return '';
+  })
+  .replace(/[?&]$/, '');
+
 // const sequelize = new Sequelize('craftmypearlcryst_db', 'root', '', { //local db
-const sequelize = new Sequelize(process.env.DATABASE_URL, {
+const sequelize = new Sequelize(cleanUrl, {
   // host: 'localhost',
   // dialect: 'mysql',
   dialect: 'postgres',
