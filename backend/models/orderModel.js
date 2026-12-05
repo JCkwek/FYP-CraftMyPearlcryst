@@ -26,7 +26,9 @@ const sequelize = require('../db');
         }
     }, {
         tableName: 'orders', 
-        timestamps: true   
+        timestamps: true,
+        createdAt: 'createdat',
+        updatedAt: 'updatedat'  
     });
 
     Order.associate = (models) => {

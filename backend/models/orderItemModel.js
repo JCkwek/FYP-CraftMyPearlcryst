@@ -36,8 +36,10 @@ const OrderItem = sequelize.define('OrderItem', {
 }, {
   tableName: 'order_items', 
   timestamps: true,
-  createdAt: 'createdAt',   
-  updatedAt: 'updatedAt'   
+  // createdAt: 'createdAt',   
+  // updatedAt: 'updatedAt'   
+  createdAt: 'createdat',
+  updatedAt: 'updatedat' 
 });
 
 OrderItem.associate = (models) => {
