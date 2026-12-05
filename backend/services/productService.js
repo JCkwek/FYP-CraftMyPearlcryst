@@ -21,13 +21,13 @@ const getProducts = async ({ query, type, onlyAvailable, limit, latest }) => {
             {
                 model: CustomizationOption,
                 as: 'options',
-                where: {is_active: 1},
+                where: {is_active: true },
                 required: false, //show product even if no options
                 include: [
                     {
                         model: OptionValue,
                         as: 'values',
-                        where: {is_active: 1},
+                        where: {is_active: true},
                         required: false
                     }
                 ]
@@ -46,13 +46,13 @@ const getProductById = async (id) => {
             {
                 model: CustomizationOption,
                 as: 'options',
-                where: { is_active: 1 },
+                where: { is_active: true },
                 required: false,
                 include: [
                     {
                         model: OptionValue,
                         as: 'values',
-                        where: { is_active: 1 },
+                        where: { is_active: true },
                         required: false
                     }
                 ]
@@ -141,7 +141,7 @@ const createProduct = async (productData) => {
                     product_id: newProduct.product_id,
                     option_name: c.option_name,
                     option_type: c.option_type,
-                    is_active: 1,
+                    is_active: true,
 
                     // RANGE FIELDS
                     range_min: c.option_type === 'range' ? c.range_min : null,
@@ -163,7 +163,7 @@ const createProduct = async (productData) => {
                                 option_id: option.option_id,
                                 value_label: v,
                                 visual_value: v,
-                                is_active: 1
+                                is_active: true
                             }, { transaction: t })
                         )
                     );
@@ -242,7 +242,7 @@ const updateProduct = async (id, productData) => {
                     product_id: id,
                     option_name: c.option_name,
                     option_type: c.option_type,
-                    is_active: 1,
+                    is_active: true,
                     range_min: c.range_min || null,
                     range_max: c.range_max || null,
                     range_step: c.range_step || null,
@@ -261,7 +261,7 @@ const updateProduct = async (id, productData) => {
                                 option_id: option.option_id,
                                 value_label: v,
                                 visual_value: v,
-                                is_active: 1
+                                is_active: true
                             }, { transaction: t })
                         )
                     );
