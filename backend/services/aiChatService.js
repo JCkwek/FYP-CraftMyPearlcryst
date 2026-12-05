@@ -8,7 +8,7 @@ const generateRecommendation = async (userPrompt) => {
   // Fetch all available products from database
     const products = await Product.findAll({
       where: {
-        product_availability: 1
+        product_availability: true
       },
         attributes: ['product_id','product_name', 'product_desc', 'product_price', 'product_material']
     });
