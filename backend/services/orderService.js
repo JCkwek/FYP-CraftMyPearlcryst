@@ -65,7 +65,7 @@ const getOrdersByUserId = async (userId, query, status) => {
             as: 'Product'
             }]
         }],
-        order: [['createdAt', 'DESC']]
+        order: [['createdat', 'DESC']]
     })
 }
 
@@ -103,12 +103,12 @@ const getMonthlySalesData = async () => {
             order_status: ['paid', 'in-progress', 'completed'] 
         },
         attributes: [
-            [sequelize.fn('DATE_FORMAT', sequelize.col('createdAt'), '%b'), 'month'], // Extract month name from timestamp
+            [sequelize.fn('DATE_FORMAT', sequelize.col('createdat'), '%b'), 'month'], // Extract month name from timestamp
             [sequelize.fn('SUM', sequelize.col('total_amount')), 'Sales'] // Sum total
         ],
-        group: [sequelize.fn('DATE_FORMAT', sequelize.col('createdAt'), '%b')],
-        // order: [[sequelize.col('createdAt'), 'ASC']] 
-        order: [[sequelize.fn('MIN', sequelize.col('createdAt')), 'ASC']]
+        group: [sequelize.fn('DATE_FORMAT', sequelize.col('createdat'), '%b')],
+        // order: [[sequelize.col('createdat'), 'ASC']] 
+        order: [[sequelize.fn('MIN', sequelize.col('createdat')), 'ASC']]
     });
 };
 
@@ -131,15 +131,15 @@ const getOrders = async ({ query, status, fromDate, toDate }) => {
     }
     // date filter
     if (fromDate && toDate) {
-        whereClause.createdAt = {
+        whereClause.createdat = {
             [Op.between]: [fromDate, toDate]
         };
     } else if (fromDate) {
-        whereClause.createdAt = {
+        whereClause.createdat = {
             [Op.gte]: fromDate
         };
     } else if (toDate) {
-        whereClause.createdAt = {
+        whereClause.createdat = {
             [Op.lte]: toDate
         };
     }
@@ -161,7 +161,7 @@ const getOrders = async ({ query, status, fromDate, toDate }) => {
                 attributes: ['user_id', 'name', 'email', 'phone_no']
             }
         ],
-        order: [['createdAt', 'DESC']]
+        order: [['createdat', 'DESC']]
     });
 };
 
