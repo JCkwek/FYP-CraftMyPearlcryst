@@ -45,8 +45,10 @@ const CustomizationOption = sequelize.define('CustomizationOption', {
     },
     
     is_active: {
-        type: DataTypes.TINYINT(1),
-        defaultValue: 1
+        // type: DataTypes.TINYINT(1),
+        // defaultValue: 1
+        type: DataTypes.BOOLEAN,
+        defaultValue: true
     }
 }, {
     tableName: 'customization_options',

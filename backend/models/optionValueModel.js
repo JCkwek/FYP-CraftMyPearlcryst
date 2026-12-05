@@ -29,8 +29,10 @@ const OptionValue = sequelize.define('OptionValue', {
         defaultValue: 0.00
     },
     is_active: {
-        type: DataTypes.TINYINT(1),
-        defaultValue: 1
+        // type: DataTypes.TINYINT(1),
+        // defaultValue: 1
+        type: DataTypes.BOOLEAN,
+        defaultValue: true
     }
 }, {
     tableName: 'option_values',
