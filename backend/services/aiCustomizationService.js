@@ -27,63 +27,138 @@ const getComponentsByStep = async (step, requirementName) => {
 };
 
 // Builds a detailed AI image generation prompt based on selected jewelry components
-const buildPromptFromSelections = async (selectionIds, length =null, spacerInterval = null) => {
-    // Ensure IDs match the DB column type (integers)
+// const buildPromptFromSelections = async (selectionIds, length =null, spacerInterval = null) => {
+//     // Ensure IDs match the DB column type (integers)
+//     const cleanIds = (Array.isArray(selectionIds) ? selectionIds : [])
+//         .map(id => Number(id))
+//         .filter(id => !Number.isNaN(id));
+//     // Fetch all selected jewelry components from database
+//     const components = await AiJewelryComponent.findAll({
+//         where: { component_id: cleanIds },
+//         order: [['step', 'ASC']]
+//     });
+
+//     // Identify core jewelry structure based on predefined design steps
+//     const jewelryType = components.find(c => c.step === 1)?.name || 'jewelry';
+//     const mainMaterial = components.find(c => c.step === 2)?.name || '';
+//     const variantComponent = components.find(c => c.step === 3);
+//     const spacerComponent = components.find(c => c.step === 5);
+//     const colorValue = (variantComponent?.prompt_fragment || variantComponent?.name || '').toLowerCase();
+//     const materialDisplay = colorValue.includes(mainMaterial.toLowerCase()) ? '' : mainMaterial;
+//     let spacerDescription = '';
+//     if (spacerComponent &&spacerComponent.name !== 'No Spacer'){
+//         const interval = Number(spacerInterval);
+//         if (!Number.isInteger(interval) || interval < 1 || interval > 20) {
+//             throw new Error("Invalid spacer interval"); 
+//         }
+
+//         spacerDescription =
+//             `${spacerComponent.prompt_fragment}, placed evenly after every ${spacerInterval} beads`;
+//     }
+
+//     const otherDetails = [
+//         ...components
+//             .filter(c => [4,6,7].includes(c.step))
+//             .map(c => {
+//                 if (c.name === 'No Pendant') return null;
+//                 return c.prompt_fragment || c.name;
+//             }),
+//         spacerDescription
+//     ]
+//     .filter(Boolean)
+//     .join(', ');
+
+//     const lengthContext = length ? `${length} inch length` : '';
+//     const materialMapping = ['Pearl', 'Crystal', 'Stone', 'Beaded'];
+
+   
+//     let pieceDescription = "";
+//     if (materialMapping.includes(mainMaterial)) {
+//         pieceDescription = ` ${colorValue} ${mainMaterial}, where every single bead is a consistent ${colorValue} hue`;
+//     }
+
+//     const materialPhrase = pieceDescription ? `made of ${pieceDescription}` : '';
+//     const detailsPhrase = otherDetails ? `It features ${otherDetails}.` : '';
+//     const lengthPhrase = length ? `Length is ${length} inches.` : '';
+//     // Final AI image prompt combining all attributes into a photography-style description
+//     const masterPrompt = `
+//     A macro studio product photograph of a luxury handcrafted ${jewelryType} ${materialPhrase} with consistent high-end craftsmanship and symmetrical arrangement.
+//     ${detailsPhrase} ${lengthPhrase}
+//     If a pendant is present, it is the focal point of the design and is centered naturally within the necklace flow.
+//     Soft diffused studio lighting, ultra realistic product photography, sharp focus, 8k detail, professional jewelry catalog style.
+//     Clean white neutral studio background. Minimalist composition. No text, no watermark, no logos, no branding, no letters, no signatures.
+//     `
+//     .replace(/\s+/g, ' ')
+//     .trim();
+
+//     return masterPrompt;
+// };
+const buildPromptFromSelections = async (selectionIds, length = null, spacerInterval = null) => {
     const cleanIds = (Array.isArray(selectionIds) ? selectionIds : [])
         .map(id => Number(id))
         .filter(id => !Number.isNaN(id));
-    // Fetch all selected jewelry components from database
+
     const components = await AiJewelryComponent.findAll({
-        where: { component_id: cleanIds },
+        where: {
+            component_id: {
+                [Op.in]: cleanIds
+            }
+        },
         order: [['step', 'ASC']]
     });
 
-    // Identify core jewelry structure based on predefined design steps
+    console.log("Matched Components:", components.map(c => ({
+        id: c.component_id,
+        step: c.step,
+        name: c.name,
+        fragment: c.prompt_fragment
+    })));
+
+    const getText = (comp) => (comp?.prompt_fragment?.trim() || comp?.name?.trim() || '');
+
     const jewelryType = components.find(c => c.step === 1)?.name || 'jewelry';
     const mainMaterial = components.find(c => c.step === 2)?.name || '';
     const variantComponent = components.find(c => c.step === 3);
     const spacerComponent = components.find(c => c.step === 5);
-    const colorValue = (variantComponent?.prompt_fragment || variantComponent?.name || '').toLowerCase();
-    const materialDisplay = colorValue.includes(mainMaterial.toLowerCase()) ? '' : mainMaterial;
+
+    const colorValue = getText(variantComponent).toLowerCase();
+
     let spacerDescription = '';
-    if (spacerComponent &&spacerComponent.name !== 'No Spacer'){
+    if (spacerComponent && spacerComponent.name !== 'No Spacer') {
         const interval = Number(spacerInterval);
         if (!Number.isInteger(interval) || interval < 1 || interval > 20) {
-            throw new Error("Invalid spacer interval"); 
+            throw new Error("Invalid spacer interval");
         }
-
-        spacerDescription =
-            `${spacerComponent.prompt_fragment}, placed evenly after every ${spacerInterval} beads`;
+        spacerDescription = `${getText(spacerComponent)}, placed evenly after every ${spacerInterval} beads`;
     }
 
     const otherDetails = [
         ...components
-            .filter(c => [4,6,7].includes(c.step))
+            .filter(c => [4, 6, 7].includes(c.step))
             .map(c => {
                 if (c.name === 'No Pendant') return null;
-                return c.prompt_fragment || c.name;
+                return getText(c);
             }),
         spacerDescription
     ]
     .filter(Boolean)
     .join(', ');
 
-    const lengthContext = length ? `${length} inch length` : '';
-    const materialMapping = ['Pearl', 'Crystal', 'Stone', 'Beaded'];
-
-   
-    let pieceDescription = "";
-    if (materialMapping.includes(mainMaterial)) {
-        pieceDescription = ` ${colorValue} ${mainMaterial}, where every single bead is a consistent ${colorValue} hue`;
+    let pieceDescription = '';
+    if (mainMaterial && colorValue) {
+        pieceDescription = `made of ${colorValue} ${mainMaterial}, where every single bead is a consistent ${colorValue} hue`;
+    } else if (mainMaterial) {
+        pieceDescription = `made of ${mainMaterial}`;
+    } else if (colorValue) {
+        pieceDescription = `in a ${colorValue} finish`;
     }
 
-    const materialPhrase = pieceDescription ? `made of ${pieceDescription}` : '';
-    const detailsPhrase = otherDetails ? `It features ${otherDetails}.` : '';
-    const lengthPhrase = length ? `Length is ${length} inches.` : '';
-    // Final AI image prompt combining all attributes into a photography-style description
+    const detailsSentence = otherDetails ? `It features ${otherDetails}.` : '';
+    const lengthSentence = length ? `Length is ${length} inches.` : '';
+
     const masterPrompt = `
-    A macro studio product photograph of a luxury handcrafted ${jewelryType} ${materialPhrase} with consistent high-end craftsmanship and symmetrical arrangement.
-    ${detailsPhrase} ${lengthPhrase}
+    A macro studio product photograph of a luxury handcrafted ${jewelryType} ${pieceDescription} with consistent high-end craftsmanship and symmetrical arrangement.
+    ${detailsSentence} ${lengthSentence}
     If a pendant is present, it is the focal point of the design and is centered naturally within the necklace flow.
     Soft diffused studio lighting, ultra realistic product photography, sharp focus, 8k detail, professional jewelry catalog style.
     Clean white neutral studio background. Minimalist composition. No text, no watermark, no logos, no branding, no letters, no signatures.
