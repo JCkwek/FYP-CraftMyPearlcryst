@@ -11,7 +11,13 @@ function EditProducts(){
     const navigate = useNavigate();
     const location = useLocation();
     const errorRef = useRef(null);
-    
+    const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
+    const rawImage = existingProduct?.product_image || '';
+    const resolvedExistingImage = rawImage
+        ? (rawImage.startsWith('http') || rawImage.startsWith('/assets')
+            ? rawImage
+            : `${API_BASE_URL}${rawImage.startsWith('/') ? '' : '/'}${rawImage}`)
+        : null;
     // Detect if a product was passed via router navigation state
     const existingProduct = location.state?.product || null;
     const isEditMode = !!existingProduct;
@@ -292,7 +298,8 @@ function EditProducts(){
                     loading={loading} 
                     submitText="Update Product" 
                     cancelText="Discard" 
-                    existingImage={`http://localhost:3000${existingProduct.product_image}`} 
+                    // existingImage={`http://localhost:3000${existingProduct.product_image}`} 
+                    existingImage={resolvedExistingImage}
                     onCancel={() => navigate(`/products/${existingProduct.product_id}`) } 
                 />
                 <div className={styles.dltBtnContainer}>
