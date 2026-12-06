@@ -11,6 +11,11 @@ function EditProducts(){
     const navigate = useNavigate();
     const location = useLocation();
     const errorRef = useRef(null);
+
+    // Detect if a product was passed via router navigation state
+    const existingProduct = location.state?.product || null;
+    const isEditMode = !!existingProduct;
+
     const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
     const rawImage = existingProduct?.product_image || '';
     const resolvedExistingImage = rawImage
@@ -18,9 +23,7 @@ function EditProducts(){
             ? rawImage
             : `${API_BASE_URL}${rawImage.startsWith('/') ? '' : '/'}${rawImage}`)
         : null;
-    // Detect if a product was passed via router navigation state
-    const existingProduct = location.state?.product || null;
-    const isEditMode = !!existingProduct;
+
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [successMessage, setSuccessMessage] = useState(null);
