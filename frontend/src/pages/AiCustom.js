@@ -155,9 +155,13 @@ function AiCustom(){
                 setCurrentResultId(newId);
                 // const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
                 const backendUrl = process.env.REACT_APP_API_URL || 'http://localhost:3000';
+                const resolvedImageUrl = res.imageUrl.startsWith('http')
+                    ? res.imageUrl
+                    : `${backendUrl}${res.imageUrl}`;
                 setTimeout(() => {
                     // setFinalImage(`http://localhost:3000${res.data.imageUrl}`);
-                    setFinalImage(`${backendUrl}${res.imageUrl}`);
+                    // setFinalImage(`${backendUrl}${res.imageUrl}`);
+                    setFinalImage(resolvedImageUrl);
                     setGenerating(false);
                 }, 2000);
             }else {
@@ -175,6 +179,8 @@ function AiCustom(){
         setStep(1);
         setSelections({});
         setFinalImage(null);
+        setCurrentResultId(null); // <-- 
+        setQuoteSubmitted(false); // <--  so that "Submit for Quote" reappears on next design
         setGenerating(false);
         setError(null);
         setSpacerInterval(2);
