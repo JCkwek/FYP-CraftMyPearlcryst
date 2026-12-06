@@ -235,10 +235,6 @@ const payPendingOrder = async (req, res) => {
 
 //end payment
 
-
-
-
-
 //admin
 const getMonthlySalesData = async (req, res) => {
     try {
