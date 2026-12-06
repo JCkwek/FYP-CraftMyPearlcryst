@@ -104,7 +104,7 @@ const getLengthConstraints = (baseType, necklaceStyleName = null) => {
     return necklaceMap[necklaceStyleName] || { default: 18, min: 16, max: 24, unit: 'inch' };
 };
 
-// Generates an AI jewelry image from selected components and stores the result
+// Generates an AI jewelry image from selected components and stores the result (via Hugging Face)
 const generateJewelryImage = async ({
     selectionIds,
     length,
@@ -119,29 +119,13 @@ const generateJewelryImage = async ({
     );
     console.log("Generated Prompt:", prompt);
 
-    const client = new InferenceClient(
-        process.env.HF_TOKEN.trim()
-    );
-
-    // Alternatively use gemini
-    // const imageBuffer = await generateWithGemini(prompt);
-
-    // Send text prompt to image generation model using FLUX.1-schnell
-    const imageBlob = await client.textToImage({
-        model: 'black-forest-labs/FLUX.1-schnell',
-        // model: 'stabilityai/stable-diffusion-3.5-large-large',
-        inputs: prompt,
-        parameters: {
-            num_inference_steps: 4
-        }
-    });
-
-    // Convert returned Blob into a Node.js Buffer for file storage (HF only)
-    const arrayBuffer = await imageBlob.arrayBuffer();
-    const imageBuffer = Buffer.from(arrayBuffer);
+    // Swap active provider here (each returns { buffer, ext }):
+    const { buffer: imageBuffer, ext } = await generateWithCloudflare(prompt);
+    // const { buffer: imageBuffer, ext } = await generateWithHuggingFace(prompt);
+    // const { buffer: imageBuffer, ext } = await generateWithGemini(prompt);
 
     // Generate unique filename using timestamp
-    const filename = `ai_${Date.now()}.png`;
+    const filename = `ai_${Date.now()}.${ext}`;
     const uploadDir = path.join(
         __dirname,
         '../uploads/ai_generated'
@@ -177,6 +161,29 @@ const generateJewelryImage = async ({
     };
 };
 
+// Generate image with Hugging Face
+const generateWithHuggingFace = async (prompt) => {
+    const client = new InferenceClient(
+        process.env.HF_TOKEN.trim()
+    );
+
+    const imageBlob = await client.textToImage({
+        model: 'black-forest-labs/FLUX.1-schnell',
+        // model: 'stabilityai/stable-diffusion-3.5-large-large',
+        inputs: prompt,
+        parameters: {
+            num_inference_steps: 4
+        }
+    });
+
+    const arrayBuffer = await imageBlob.arrayBuffer();
+    return {
+        buffer: Buffer.from(arrayBuffer),
+        ext: 'png'
+    };
+};
+
+//generate image with Gemini
 const generateWithGemini = async (prompt) => {
     const ai = new GoogleGenAI({
         apiKey: process.env.GEMINI_API_KEY
@@ -201,6 +208,35 @@ const generateWithGemini = async (prompt) => {
     return Buffer.from(imagePart.inlineData.data, 'base64');
 };
 
+//generate using Cloudflare Workers AI
+const generateWithCloudflare = async (prompt) => {
+    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+    const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+
+    const response = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
+        {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${apiToken}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                prompt,
+                steps: 4
+            })
+        }
+    );
+
+    if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Cloudflare AI error (${response.status}): ${errText}`);
+    }
+
+    const data = await response.json();
+    // Cloudflare returns Base64 JPEG in data.result.image
+    return Buffer.from(data.result.image, 'base64');
+};
 
 //admin
 const getAllComponents = async () => {
