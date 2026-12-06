@@ -28,10 +28,13 @@ const getComponentsByStep = async (step, requirementName) => {
 
 // Builds a detailed AI image generation prompt based on selected jewelry components
 const buildPromptFromSelections = async (selectionIds, length =null, spacerInterval = null) => {
-    const numericIds = selectionIds.map(id => Number(id)).filter(Boolean);
+    // Ensure IDs match the DB column type (integers)
+    const cleanIds = (Array.isArray(selectionIds) ? selectionIds : [])
+        .map(id => Number(id))
+        .filter(id => !Number.isNaN(id));
     // Fetch all selected jewelry components from database
     const components = await AiJewelryComponent.findAll({
-        where: { component_id: numericIds },
+        where: { component_id: cleanIds },
         order: [['step', 'ASC']]
     });
 
@@ -73,13 +76,14 @@ const buildPromptFromSelections = async (selectionIds, length =null, spacerInter
     if (materialMapping.includes(mainMaterial)) {
         pieceDescription = ` ${colorValue} ${mainMaterial}, where every single bead is a consistent ${colorValue} hue`;
     }
-        // The composition includes a ${colorValue} ${mainMaterial} base with consistent high-end craftsmanship and symmetrical arrangement.
-            // Length is ${lengthContext}.
-                // Design structure: a clearly visible repeating bead pattern that defines the necklace layout with symmetrical arrangement.
+
+    const materialPhrase = pieceDescription ? `made of ${pieceDescription}` : '';
+    const detailsPhrase = otherDetails ? `It features ${otherDetails}.` : '';
+    const lengthPhrase = length ? `Length is ${length} inches.` : '';
     // Final AI image prompt combining all attributes into a photography-style description
     const masterPrompt = `
-    A macro studio product photograph of a luxury handcrafted ${jewelryType} made of ${pieceDescription} with consistent high-end craftsmanship and symmetrical arrangement.. 
-    It features a ${otherDetails}. 
+    A macro studio product photograph of a luxury handcrafted ${jewelryType} ${materialPhrase} with consistent high-end craftsmanship and symmetrical arrangement.
+    ${detailsPhrase} ${lengthPhrase}
     If a pendant is present, it is the focal point of the design and is centered naturally within the necklace flow.
     Soft diffused studio lighting, ultra realistic product photography, sharp focus, 8k detail, professional jewelry catalog style.
     Clean white neutral studio background. Minimalist composition. No text, no watermark, no logos, no branding, no letters, no signatures.
