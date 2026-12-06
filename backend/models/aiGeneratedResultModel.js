@@ -31,8 +31,7 @@ const AiGeneratedResult = sequelize.define('AiGeneratedResult', {
     }
 }, {
     tableName: 'ai_generated_results',
-    timestamps: true, // Useful for tracking when the generation happened
-    underscored: true
+    timestamps: false
 });
 
 AiGeneratedResult.associate = (models) => {

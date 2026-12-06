@@ -28,10 +28,10 @@ const getComponentsByStep = async (step, requirementName) => {
 
 // Builds a detailed AI image generation prompt based on selected jewelry components
 const buildPromptFromSelections = async (selectionIds, length =null, spacerInterval = null) => {
-
+    const numericIds = selectionIds.map(id => Number(id)).filter(Boolean);
     // Fetch all selected jewelry components from database
     const components = await AiJewelryComponent.findAll({
-        where: { component_id: selectionIds },
+        where: { component_id: numericIds },
         order: [['step', 'ASC']]
     });
 
