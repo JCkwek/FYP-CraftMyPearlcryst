@@ -107,36 +107,33 @@ const buildPromptFromSelections = async (selectionIds, length = null, spacerInte
         order: [['step', 'ASC']]
     });
 
-    console.log("Matched Components:", components.map(c => ({
-        id: c.component_id,
-        step: c.step,
-        name: c.name,
-        fragment: c.prompt_fragment
-    })));
-
     const getText = (comp) => (comp?.prompt_fragment?.trim() || comp?.name?.trim() || '');
+    const getStep = (comp) => Number(comp.step);
 
-    const jewelryType = components.find(c => c.step === 1)?.name || 'jewelry';
-    const mainMaterial = components.find(c => c.step === 2)?.name || '';
-    const variantComponent = components.find(c => c.step === 3);
-    const spacerComponent = components.find(c => c.step === 5);
+    // Use Number(c.step) because Postgres returns step as a string ('1', '2', ...)
+    const typeComp = components.find(c => getStep(c) === 1);
+    const materialComp = components.find(c => getStep(c) === 2);
+    const variantComp = components.find(c => getStep(c) === 3);
+    const spacerComp = components.find(c => getStep(c) === 5);
 
-    const colorValue = getText(variantComponent).toLowerCase();
+    const jewelryType = getText(typeComp) || 'luxury jewelry';
+    const materialText = getText(materialComp);
+    const variantText = getText(variantComp);
 
     let spacerDescription = '';
-    if (spacerComponent && spacerComponent.name !== 'No Spacer') {
+    if (spacerComp && spacerComp.name.trim() !== 'No Spacer') {
         const interval = Number(spacerInterval);
         if (!Number.isInteger(interval) || interval < 1 || interval > 20) {
             throw new Error("Invalid spacer interval");
         }
-        spacerDescription = `${getText(spacerComponent)}, placed evenly after every ${spacerInterval} beads`;
+        spacerDescription = `${getText(spacerComp)}, placed evenly after every ${spacerInterval} beads`;
     }
 
     const otherDetails = [
         ...components
-            .filter(c => [4, 6, 7].includes(c.step))
+            .filter(c => [4, 6, 7].includes(getStep(c)))
             .map(c => {
-                if (c.name === 'No Pendant') return null;
+                if (c.name.trim() === 'No Pendant') return null;
                 return getText(c);
             }),
         spacerDescription
@@ -144,20 +141,12 @@ const buildPromptFromSelections = async (selectionIds, length = null, spacerInte
     .filter(Boolean)
     .join(', ');
 
-    let pieceDescription = '';
-    if (mainMaterial && colorValue) {
-        pieceDescription = `made of ${colorValue} ${mainMaterial}, where every single bead is a consistent ${colorValue} hue`;
-    } else if (mainMaterial) {
-        pieceDescription = `made of ${mainMaterial}`;
-    } else if (colorValue) {
-        pieceDescription = `in a ${colorValue} finish`;
-    }
-
+    const bodyParts = [jewelryType, materialText, variantText].filter(Boolean).join(', ');
     const detailsSentence = otherDetails ? `It features ${otherDetails}.` : '';
     const lengthSentence = length ? `Length is ${length} inches.` : '';
 
     const masterPrompt = `
-    A macro studio product photograph of a luxury handcrafted ${jewelryType} ${pieceDescription} with consistent high-end craftsmanship and symmetrical arrangement.
+    A macro studio product photograph of ${bodyParts}, with consistent bead color and high-end symmetrical craftsmanship.
     ${detailsSentence} ${lengthSentence}
     If a pendant is present, it is the focal point of the design and is centered naturally within the necklace flow.
     Soft diffused studio lighting, ultra realistic product photography, sharp focus, 8k detail, professional jewelry catalog style.
