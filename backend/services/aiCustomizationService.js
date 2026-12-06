@@ -4,6 +4,34 @@ const { InferenceClient } = require('@huggingface/inference');
 const fs = require('fs');
 const path = require('path');
 const { GoogleGenAI } = require('@google/genai');
+const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
+
+// Initialize Cloudflare R2 S3-compatible client
+const r2Client = new S3Client({
+    region: 'auto',
+    endpoint: `https://${process.env.CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    credentials: {
+        accessKeyId: process.env.R2_ACCESS_KEY_ID,
+        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+    },
+});
+
+const uploadToR2 = async (buffer, ext) => {
+    const key = `ai_generated/ai_${Date.now()}.${ext}`;
+    const contentType = ext === 'png' ? 'image/png' : 'image/jpeg';
+
+    await r2Client.send(
+        new PutObjectCommand({
+            Bucket: process.env.R2_BUCKET_NAME,
+            Key: key,
+            Body: buffer,
+            ContentType: contentType,
+        })
+    );
+
+    const baseUrl = (process.env.R2_PUBLIC_URL || '').replace(/\/+$/, '');
+    return `${baseUrl}/${key}`;
+};
 
 const getComponentsByStep = async (step, requirementName) => {
     const whereClause = { 
@@ -27,72 +55,6 @@ const getComponentsByStep = async (step, requirementName) => {
 };
 
 // Builds a detailed AI image generation prompt based on selected jewelry components
-// const buildPromptFromSelections = async (selectionIds, length =null, spacerInterval = null) => {
-//     // Ensure IDs match the DB column type (integers)
-//     const cleanIds = (Array.isArray(selectionIds) ? selectionIds : [])
-//         .map(id => Number(id))
-//         .filter(id => !Number.isNaN(id));
-//     // Fetch all selected jewelry components from database
-//     const components = await AiJewelryComponent.findAll({
-//         where: { component_id: cleanIds },
-//         order: [['step', 'ASC']]
-//     });
-
-//     // Identify core jewelry structure based on predefined design steps
-//     const jewelryType = components.find(c => c.step === 1)?.name || 'jewelry';
-//     const mainMaterial = components.find(c => c.step === 2)?.name || '';
-//     const variantComponent = components.find(c => c.step === 3);
-//     const spacerComponent = components.find(c => c.step === 5);
-//     const colorValue = (variantComponent?.prompt_fragment || variantComponent?.name || '').toLowerCase();
-//     const materialDisplay = colorValue.includes(mainMaterial.toLowerCase()) ? '' : mainMaterial;
-//     let spacerDescription = '';
-//     if (spacerComponent &&spacerComponent.name !== 'No Spacer'){
-//         const interval = Number(spacerInterval);
-//         if (!Number.isInteger(interval) || interval < 1 || interval > 20) {
-//             throw new Error("Invalid spacer interval"); 
-//         }
-
-//         spacerDescription =
-//             `${spacerComponent.prompt_fragment}, placed evenly after every ${spacerInterval} beads`;
-//     }
-
-//     const otherDetails = [
-//         ...components
-//             .filter(c => [4,6,7].includes(c.step))
-//             .map(c => {
-//                 if (c.name === 'No Pendant') return null;
-//                 return c.prompt_fragment || c.name;
-//             }),
-//         spacerDescription
-//     ]
-//     .filter(Boolean)
-//     .join(', ');
-
-//     const lengthContext = length ? `${length} inch length` : '';
-//     const materialMapping = ['Pearl', 'Crystal', 'Stone', 'Beaded'];
-
-   
-//     let pieceDescription = "";
-//     if (materialMapping.includes(mainMaterial)) {
-//         pieceDescription = ` ${colorValue} ${mainMaterial}, where every single bead is a consistent ${colorValue} hue`;
-//     }
-
-//     const materialPhrase = pieceDescription ? `made of ${pieceDescription}` : '';
-//     const detailsPhrase = otherDetails ? `It features ${otherDetails}.` : '';
-//     const lengthPhrase = length ? `Length is ${length} inches.` : '';
-//     // Final AI image prompt combining all attributes into a photography-style description
-//     const masterPrompt = `
-//     A macro studio product photograph of a luxury handcrafted ${jewelryType} ${materialPhrase} with consistent high-end craftsmanship and symmetrical arrangement.
-//     ${detailsPhrase} ${lengthPhrase}
-//     If a pendant is present, it is the focal point of the design and is centered naturally within the necklace flow.
-//     Soft diffused studio lighting, ultra realistic product photography, sharp focus, 8k detail, professional jewelry catalog style.
-//     Clean white neutral studio background. Minimalist composition. No text, no watermark, no logos, no branding, no letters, no signatures.
-//     `
-//     .replace(/\s+/g, ' ')
-//     .trim();
-
-//     return masterPrompt;
-// };
 const buildPromptFromSelections = async (selectionIds, length = null, spacerInterval = null) => {
     const cleanIds = (Array.isArray(selectionIds) ? selectionIds : [])
         .map(id => Number(id))
@@ -172,7 +134,7 @@ const getLengthConstraints = (baseType, necklaceStyleName = null) => {
     return necklaceMap[necklaceStyleName] || { default: 18, min: 16, max: 24, unit: 'inch' };
 };
 
-// Generates an AI jewelry image from selected components and stores the result (via Hugging Face)
+// Generates an AI jewelry image from selected components and stores the result in Cloudflare(via Hugging Face)
 const generateJewelryImage = async ({
     selectionIds,
     length,
@@ -193,25 +155,27 @@ const generateJewelryImage = async ({
     // const { buffer: imageBuffer, ext } = await generateWithGemini(prompt);
 
     // Generate unique filename using timestamp
-    const filename = `ai_${Date.now()}.${ext}`;
-    const uploadDir = path.join(
-        __dirname,
-        '../uploads/ai_generated'
-    );
+    // const filename = `ai_${Date.now()}.${ext}`;
+    // const uploadDir = path.join(
+    //     __dirname,
+    //     '../uploads/ai_generated'
+    // );
 
-    if (!fs.existsSync(uploadDir)) {
-        fs.mkdirSync(uploadDir, {
-            recursive: true
-        });
-    }
+    // if (!fs.existsSync(uploadDir)) {
+    //     fs.mkdirSync(uploadDir, {
+    //         recursive: true
+    //     });
+    // }
 
     // Save generated image to filesystem
-    fs.writeFileSync(
-        path.join(uploadDir, filename),
-        imageBuffer
-    );
+    // fs.writeFileSync(
+    //     path.join(uploadDir, filename),
+    //     imageBuffer
+    // );
 
-    const publicUrl = `/uploads/ai_generated/${filename}`;
+    // const publicUrl = `/uploads/ai_generated/${filename}`;
+    // Upload image directly to Cloudflare R2 and get permanent public URL
+    const publicUrl = await uploadToR2(imageBuffer, ext);
 
     // Store generation result in database for history/tracking
     const newResult = await AiGeneratedResult.create({
