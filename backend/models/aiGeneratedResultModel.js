@@ -31,7 +31,9 @@ const AiGeneratedResult = sequelize.define('AiGeneratedResult', {
     }
 }, {
     tableName: 'ai_generated_results',
-    timestamps: false
+    timestamps: true,
+    createdAt: 'createdat',
+    updatedAt: 'updatedat'
 });
 
 AiGeneratedResult.associate = (models) => {
