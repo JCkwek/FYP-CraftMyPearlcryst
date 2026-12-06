@@ -6,14 +6,28 @@ const addToCart = async (userId, productId, quantity, customization, finalPrice)
     // fetch product details to get base price and custom rules
     const product = await Product.findByPk(productId);
     if (!product) throw new Error("Product not found");
+
     const priceToSave = Math.max(5.00, parseFloat(finalPrice) || product.product_price);
-    const existingItem = await CartItem.findOne({
+    const normalizedCustom = customization || {};
+
+    // Query only scalar columns so Postgres doesn't try `json = unknown`
+    const userProductItems = await CartItem.findAll({
         where: {
             user_id: userId,
-            product_id: productId,
-            customization: customization
+            product_id: productId
         }
     });
+
+    // const existingItem = await CartItem.findOne({
+    //     where: {
+    //         user_id: userId,
+    //         product_id: productId,
+    //         customization: customization
+    //     }
+    // });
+    const existingItem = userProductItems.find(
+        item => JSON.stringify(item.customization || {}) === JSON.stringify(normalizedCustom)
+    );
 
     if(existingItem){
         return await existingItem.increment('quantity', { by: qtyToAdd });
@@ -23,7 +37,7 @@ const addToCart = async (userId, productId, quantity, customization, finalPrice)
             product_id: productId,
             quantity: qtyToAdd,
             price_at_addition: priceToSave,
-            customization: customization
+            customization: normalizedCustom
         });
     }
 };
