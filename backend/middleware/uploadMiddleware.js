@@ -1,18 +1,10 @@
 const multer = require('multer');
 const path = require('path');
 
-// configure Storage Engine
-const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        cb(null, 'uploads/'); 
-    },
-    filename: function (req, file, cb) {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-    }
-});
+// Use memory storage so files can be uploaded directly to Cloudflare R2
+const storage = multer.memoryStorage();
 
-// setup upload parameters and file type filters
+// Setup upload parameters and file type filters
 const upload = multer({ 
     storage: storage,
     limits: { fileSize: 1024 * 1024 * 5 }, // 5MB Limit

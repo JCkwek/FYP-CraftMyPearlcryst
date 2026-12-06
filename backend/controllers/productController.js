@@ -1,4 +1,5 @@
 const productService = require('../services/productService');
+const { uploadBufferToR2 } = require('../services/r2StorageService');
 
 const getProducts = async (req, res) => {
     try {
@@ -44,9 +45,18 @@ const createProduct = async (req, res) => {
 try {
         // check if a file successfully intercepted by Multer
         let imagePath = null;
+        //save to local backend upload folder
+        // if (req.file) {
+        //     imagePath = `/uploads/${req.file.filename}`;
+        // }
+        //use Cloudflare storage
         if (req.file) {
-            imagePath = `/uploads/${req.file.filename}`;
-        }
+            imagePath = await uploadBufferToR2(req.file.buffer, {
+                folder: 'products',
+                originalName: req.file.originalname,
+                mimeType: req.file.mimetype,
+        });
+}
         // extract standard parameters and format FormData strings back to original types
         const {
             product_name,
@@ -106,12 +116,23 @@ const updateProduct = async (req, res) => {
                 parsedCustomizations = [];
             }
         }
+
+        let uploadedImageUrl = null;
+        if (req.file) {
+            uploadedImageUrl = await uploadBufferToR2(req.file.buffer, {
+                folder: 'products',
+                originalName: req.file.originalname,
+                mimeType: req.file.mimetype,
+            });
+        }
+
         const productData = {
             ...req.body,
             customizations: parsedCustomizations,
-            ...(req.file && {
-                product_image: `/uploads/${req.file.filename}`
-            }),
+            // ...(req.file && {
+            //     product_image: `/uploads/${req.file.filename}`
+            // }),
+            ...(uploadedImageUrl && { product_image: uploadedImageUrl }),
             is_customisable: req.body.is_customisable === 'true',
             product_availability: req.body.product_availability === 'true'
         };

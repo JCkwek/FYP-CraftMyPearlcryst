@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { GoogleGenAI } = require('@google/genai');
 const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
+const { uploadBufferToR2, deleteFromR2 } = require('./r2StorageService');
 
 // Initialize Cloudflare R2 S3-compatible client
 const r2Client = new S3Client({
@@ -310,6 +311,8 @@ const updateComponent = async (componentId, data) => {
         throw new Error('Component not found');
     }
 
+    const oldPreview = component.image_preview;
+
     await component.update({
         name: data.name,
         step: data.step,
@@ -318,6 +321,10 @@ const updateComponent = async (componentId, data) => {
         prompt_fragment: data.prompt_fragment,
         image_preview: data.image_preview || component.image_preview
     });
+
+    if (data.image_preview && oldPreview && oldPreview !== data.image_preview) {
+        await deleteFromR2(oldPreview);
+    }
 
     return component;
 };
@@ -338,7 +345,14 @@ const deleteComponent = async (componentId) => {
     if (!component) {
         throw new Error('Component not found');
     }
+
+    const oldPreview = component.image_preview;
+
     await component.destroy();
+
+    if (oldPreview) {
+        await deleteFromR2(oldPreview);
+    }
 };
 
 module.exports = {

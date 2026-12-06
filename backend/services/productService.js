@@ -1,5 +1,6 @@
 const { Product, CustomizationOption, OptionValue, sequelize } = require('../models');
 const {Op, where} = require('sequelize');
+const { deleteFromR2 } = require('./r2StorageService');
 
 const getProducts = async ({ query, type, onlyAvailable, limit, latest }) => {
     let whereClause = {};
@@ -188,13 +189,16 @@ const updateProduct = async (id, productData) => {
         customizations = []
     } = productData;
 
-    // const optionType = productData.option_type;
     const isCustomisable =
         is_customisable === 'true' || is_customisable === true;
 
-    return await sequelize.transaction(async (t) => {
+    let oldImage = null;
+
+    const updatedProduct = await sequelize.transaction(async (t) => {
         const product = await Product.findByPk(id, { transaction: t });
         if (!product) throw new Error('Product not found');
+
+        oldImage = product.product_image;
 
         const updateFields = {
             product_name,
@@ -210,6 +214,7 @@ const updateProduct = async (id, productData) => {
             updateFields.product_image = product_image;
         }
         await product.update(updateFields, { transaction: t });
+
         // REMOVE OLD OPTIONS FIRST
         const options = await CustomizationOption.findAll({
             where: { product_id: id },
@@ -218,18 +223,13 @@ const updateProduct = async (id, productData) => {
 
         const optionIds = options.map(o => o.option_id);
 
-        // delete option values first
-        if(optionIds.length > 0){
+        if (optionIds.length > 0) {
             await OptionValue.destroy({
-                where: {
-                    option_id: optionIds
-                },
+                where: { option_id: optionIds },
                 transaction: t
             });
         }
 
-
-        // delete options
         await CustomizationOption.destroy({
             where: { product_id: id },
             transaction: t
@@ -271,15 +271,63 @@ const updateProduct = async (id, productData) => {
 
         return product;
     });
+
+    // Delete replaced image from R2 only after DB update succeeds
+    if (product_image && oldImage && oldImage !== product_image) {
+        await deleteFromR2(oldImage);
+    }
+
+    return updatedProduct;
 };
 
+// const deleteProduct = async (id) => {
+//     return await sequelize.transaction(async (t) => {
+//         const product = await Product.findByPk(id, { transaction: t });
+
+//         if (!product) {
+//             throw new Error('Product not found');
+//         }
+
+//         // delete option values first (child table)
+//         const options = await CustomizationOption.findAll({
+//             where: { product_id: id },
+//             transaction: t
+//         });
+
+//         for (const opt of options) {
+//             await OptionValue.destroy({
+//                 where: { option_id: opt.option_id },
+//                 transaction: t
+//             });
+//         }
+
+//         // delete customization options
+//         await CustomizationOption.destroy({
+//             where: { product_id: id },
+//             transaction: t
+//         });
+
+//         // delete product
+//         await Product.destroy({
+//             where: { product_id: id },
+//             transaction: t
+//         });
+
+//         return true;
+//     });
+// };
+
 const deleteProduct = async (id) => {
-    return await sequelize.transaction(async (t) => {
+    let oldImage = null;
+
+    await sequelize.transaction(async (t) => {
         const product = await Product.findByPk(id, { transaction: t });
 
         if (!product) {
             throw new Error('Product not found');
         }
+
+        oldImage = product.product_image;
 
         // delete option values first (child table)
         const options = await CustomizationOption.findAll({
@@ -305,9 +353,14 @@ const deleteProduct = async (id) => {
             where: { product_id: id },
             transaction: t
         });
-
-        return true;
     });
+
+    // Clean up image from R2 only after DB deletion commits
+    if (oldImage) {
+        await deleteFromR2(oldImage);
+    }
+
+    return true;
 };
 
 module.exports = { getProducts, getProductById, createProduct, updateProduct, deleteProduct};
