@@ -8,7 +8,11 @@ function RotatingCarousel({ customItems = null, speed = 0.2 }) {
     const requestRef = useRef();
     useEffect(() => {
         if (customItems) {
-            setImages(customItems); // images from custom ai selection
+            // Keep only items that actually have an image path
+            const validItems = customItems.filter(
+                (item) => item && (item.image_preview || item.image_path)
+            );
+            setImages(validItems);// images from custom ai selection
         } else {
             // fetchRotateImage(); // images for landing page
             const defaultImages = [
@@ -44,6 +48,18 @@ function RotatingCarousel({ customItems = null, speed = 0.2 }) {
 
     if (images.length === 0) return null;
 
+    const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
+
+    const resolveImageSrc = (rawPath) => {
+        if (!rawPath) return '';
+        if (rawPath.startsWith('http')) return rawPath;
+        // Frontend public assets (e.g. /assets/icons/length_icon.jpg)
+        if (rawPath.startsWith('/assets/')) return rawPath;
+        // Backend uploads (e.g. /uploads/... or uploads/...)
+        const normalizedPath = rawPath.startsWith('/') ? rawPath : `/${rawPath}`;
+        return `${API_BASE_URL}${normalizedPath}`;
+    };
+
     return (
         <div className={styles.rotatingCarousel}>
             <div className={styles.circleArea}>
@@ -52,18 +68,14 @@ function RotatingCarousel({ customItems = null, speed = 0.2 }) {
                     const totalImages = images.length;
                     const individualAngle = (index * (360 / totalImages) + angle) * (Math.PI / 180);
 
-                    // //handle both API images and selection images
-                    // const imgSrc = img.image_preview 
-                    //     ? (img.image_preview.startsWith('http') ? img.image_preview : `http://localhost:3000${img.image_preview}`)
-                    //     : `http://localhost:3000${img.image_path}`;
-
                     // Handle API images, custom selection, or local public folder assets safely
                     const rawPath = img.image_preview || img.image_path;
-                    const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
+                    const imgSrc = resolveImageSrc(rawPath);
+                    // const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
 
-                    const imgSrc = rawPath.startsWith('http') || rawPath.startsWith('/')
-                        ? (rawPath.startsWith('http') ? rawPath : rawPath) // Relative paths starting with '/' automatically map to public folder
-                        : `${API_BASE_URL}/${rawPath}`;
+                    // const imgSrc = rawPath.startsWith('http') || rawPath.startsWith('/')
+                    //     ? (rawPath.startsWith('http') ? rawPath : rawPath) // Relative paths starting with '/' automatically map to public folder
+                    //     : `${API_BASE_URL}/${rawPath}`;
 
                    // 50% is the center, 35% is the radius (adjust 35 to change how far out they go)
                     const leftPos = 50 + 35 * Math.cos(individualAngle);
@@ -71,7 +83,7 @@ function RotatingCarousel({ customItems = null, speed = 0.2 }) {
 
                     return (
                         <div
-                            key={img.image_id}
+                            key={img.image_id || img.image_id || index}
                             className={styles.imageCard}
                             style={{
                                 left: `${leftPos}%`,
@@ -79,7 +91,7 @@ function RotatingCarousel({ customItems = null, speed = 0.2 }) {
                                 transform: 'translate(-50%, -50%)' // Keeps image centered on its coordinates
                             }}
                         >
-                            <img src={imgSrc} alt={img.alt_text} />
+                            <img src={imgSrc} alt={img.alt_text || img.name || 'Jewelry component'} />
                         </div>
                     );
                 })}

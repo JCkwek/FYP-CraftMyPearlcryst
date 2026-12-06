@@ -153,7 +153,8 @@ function AiCustom(){
                 // Point to your backend for newly saved image
                 const newId = res.data.resultId; 
                 setCurrentResultId(newId);
-                const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+                // const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+                const backendUrl = process.env.REACT_APP_API_URL || 'http://localhost:3000';
                 setTimeout(() => {
                     // setFinalImage(`http://localhost:3000${res.data.imageUrl}`);
                     setFinalImage(`${backendUrl}${res.imageUrl}`);
