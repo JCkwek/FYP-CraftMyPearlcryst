@@ -103,10 +103,12 @@ const getMonthlySalesData = async () => {
             order_status: ['paid', 'in-progress', 'completed'] 
         },
         attributes: [
-            [sequelize.fn('DATE_FORMAT', sequelize.col('createdat'), '%b'), 'month'], // Extract month name from timestamp
+            // [sequelize.fn('DATE_FORMAT', sequelize.col('createdat'), '%b'), 'month'], // Extract month name from timestamp
+            [sequelize.fn('TO_CHAR', sequelize.col('createdat'), 'Mon'), 'month'],
             [sequelize.fn('SUM', sequelize.col('total_amount')), 'Sales'] // Sum total
         ],
-        group: [sequelize.fn('DATE_FORMAT', sequelize.col('createdat'), '%b')],
+        // group: [sequelize.fn('DATE_FORMAT', sequelize.col('createdat'), '%b')],
+        group: [sequelize.fn('TO_CHAR', sequelize.col('createdat'), 'Mon')],
         // order: [[sequelize.col('createdat'), 'ASC']] 
         order: [[sequelize.fn('MIN', sequelize.col('createdat')), 'ASC']]
     });
