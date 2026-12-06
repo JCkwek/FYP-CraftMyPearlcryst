@@ -205,7 +205,10 @@ const generateWithGemini = async (prompt) => {
         throw new Error('No image returned from Gemini');
     }
 
-    return Buffer.from(imagePart.inlineData.data, 'base64');
+    return {
+        buffer: Buffer.from(imagePart.inlineData.data, 'base64'),
+        ext: 'png'
+    };
 };
 
 //generate using Cloudflare Workers AI
@@ -234,8 +237,14 @@ const generateWithCloudflare = async (prompt) => {
     }
 
     const data = await response.json();
+    if (!data?.result?.image) {
+        throw new Error('No image returned from Cloudflare AI');
+    }
     // Cloudflare returns Base64 JPEG in data.result.image
-    return Buffer.from(data.result.image, 'base64');
+    return {
+        buffer: Buffer.from(data.result.image, 'base64'),
+        ext: 'jpg'
+    };
 };
 
 //admin
