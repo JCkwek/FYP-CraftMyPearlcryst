@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { fetchAiComponents, updateAiComponent, deleteAiComponent } from '../../api/aiCustomApi';
 import AiOptionForm from '../../components/admin/AiOptionForm';
 import sweetAlert from '../../components/SweetAlert';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
 
 function AiOptionDetails(){
     const { id } = useParams();
@@ -105,7 +106,7 @@ function AiOptionDetails(){
 
                     <div className={styles.imageContainer}>
                         <img
-                            src={`http://localhost:3000${item.image_preview}`}
+                            src={`${API_BASE_URL}${item.image_preview}`}
                             alt={item.name}
                         />
                     </div>

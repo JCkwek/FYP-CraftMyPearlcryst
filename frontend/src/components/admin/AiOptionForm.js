@@ -3,6 +3,7 @@ import buttonStyles from '../../components/buttons/ButtonTheme.module.css';
 import { useEffect, useState } from 'react';
 import sweetAlert from '../../components/SweetAlert';
 import {fetchAiOptionRequirements} from '../../api/aiCustomApi';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
 
 const STEP_TO_CATEGORY = {
     1: 'base_type',
@@ -88,7 +89,7 @@ function AiOptionForm({ initialData, onSubmit, onCancel }){
             objectUrl = URL.createObjectURL(formData.image_file);
             setPreviewUrl(objectUrl);
         } else if (formData.image_preview) {
-            setPreviewUrl(`http://localhost:3000${formData.image_preview}`);
+            setPreviewUrl(`${API_BASE_URL}${formData.image_preview}`);
         } else {
             setPreviewUrl('');
         }
