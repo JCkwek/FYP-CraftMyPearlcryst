@@ -101,6 +101,46 @@ function AiOptionForm({ initialData, onSubmit, onCancel }){
         };
     }, [formData.image_file, formData.image_preview]);
 
+    const handleSave = () => {
+        const missingFields = [];
+
+        if (!formData.name.trim()) {
+            missingFields.push('Label');
+        }
+
+        // Require an image if creating a new item, or if editing and no image exists
+        if (!formData.image_file && !formData.image_preview) {
+            missingFields.push('Image');
+        }
+
+        // If user clicked "Add New Requirement", ensure they actually typed one
+        if (isNewRequirement && !formData.requirement.trim()) {
+            missingFields.push('New Requirement');
+        }
+
+        if (!formData.prompt_fragment.trim()) {
+            missingFields.push('Prompt Fragment');
+        }
+
+        if (missingFields.length > 0) {
+            sweetAlert.warning({ // or sweetAlert.error / sweetAlert.fire depending on your wrapper
+                title: 'Incomplete Form',
+                text: `Please fill in: ${missingFields.join(', ')}`
+            });
+            return;
+        }
+
+        // Trim text inputs before submitting
+        const cleanedData = {
+            ...formData,
+            name: formData.name.trim(),
+            requirement: formData.requirement.trim(),
+            prompt_fragment: formData.prompt_fragment.trim(),
+        };
+
+        onSubmit(cleanedData, initialData?.component_id, isEditMode);
+    };
+
   
     return(
        <div className={styles.aiOptionDetails}>
@@ -248,7 +288,8 @@ function AiOptionForm({ initialData, onSubmit, onCancel }){
                         >
                             Discard
                         </button>
-                        <button className={`${buttonStyles.button} ${buttonStyles.green}`} onClick={() => onSubmit(formData, initialData?.component_id,isEditMode)}>Save</button>
+                        {/* <button className={`${buttonStyles.button} ${buttonStyles.green}`} onClick={() => onSubmit(formData, initialData?.component_id,isEditMode)}>Save</button> */}
+                        <button className={`${buttonStyles.button} ${buttonStyles.green}`} onClick={handleSave}>Save</button>
                     </div>
                 </div>
             </div>

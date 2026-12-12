@@ -22,7 +22,8 @@ function AiOptionDetails(){
                 setLoading(true);
                 const data = await fetchAiComponents();
                 const found = data.find(
-                    x => x.component_id === parseInt(id)
+                    // x => x.component_id === parseInt(id)
+                    x => String(x.component_id) === String(id)
                 );
                 setItem(found);
             } catch (err) {
